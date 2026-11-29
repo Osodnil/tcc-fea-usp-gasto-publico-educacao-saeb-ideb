@@ -1,14 +1,14 @@
 ﻿param([string]$Saida = "exportacao\Guilherme_Menezes_Araujo_Henrique_Nogueira_Pedro_Lindoso.pptx",
       [string]$Notas = "",
       [string]$Previa = "",
-      [string]$Link = "",
+      [string[]]$Link = @(),
       [switch]$NotasFalas,
       [switch]$NotasCola)
 # Monta pelo próprio PowerPoint (automação COM) os 9 slides do vídeo de apresentação (etapa 6; roteiro em
 # docs/roteiro_video.md). As notas do apresentador trazem o texto completo da fala e, abaixo, a cola de palavras-chave
 # (com -NotasFalas, só a fala; com -NotasCola, só a cola). Com -Previa <pasta>, exporta um PNG
-# por slide para conferência. Com -Link <url>, põe o link do YouTube no slide 1 (versão para o Moodle; a gravação
-# é feita sem ele). Feche o PowerPoint antes de rodar.
+# por slide para conferência. Com -Link "Nome=url", põe o link do YouTube no slide 1, um por linha (versão para o
+# Moodle; a gravação é feita sem ele). Ex.: -Link "Guilherme=https://youtu.be/…", "Henrique=https://youtu.be/…". Feche o PowerPoint antes de rodar.
 $ErrorActionPreference = "Stop"
 $R = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $Saida = Join-Path $R $Saida
@@ -85,8 +85,14 @@ try {
     $f = Caixa $s 48 300 72 4 $BA $false
     $null = Texto $s "Guilherme Menezes Araújo  ·  Henrique Nogueira Pedro Lindoso" 48 322 864 26 20 $BRANCO
     $null = Texto $s "Orientadora: Profa. Adriana Backx Noronha Viana  ·  São Paulo, 2026" 48 356 864 22 15 $GELO
-    if ($Link) {  # versão para o Moodle: o Manual pede o link do YouTube no 1º slide
-        $null = Texto $s "▶  Vídeo: $Link" 48 410 864 22 15 $BRANCO $true
+    for ($i = 0; $i -lt $Link.Count; $i++) {  # versão para o Moodle: o Manual pede o link do YouTube no 1º slide
+        $nome, $end = $Link[$i] -split '=', 2
+        if (-not $end) { $end = $nome; $rotulo = "Vídeo" } else { $rotulo = "Vídeo do $nome" }
+        $vid = Texto $s "▶  ${rotulo}: $end" 48 (404 + $i * 26) 864 22 15 $BRANCO $true
+        $tr = $vid.TextFrame.TextRange
+        $url = $tr.Characters($tr.Text.IndexOf($end) + 1, $end.Length)
+        $url.ActionSettings(1).Hyperlink.Address = $end   # clicável na apresentação e no PDF
+        $url.Font.Color.RGB = (Cor $BRANCO); $url.Font.Underline = $true
     }
     $null = Texto $s "Faculdade de Economia, Administração, Contabilidade e Atuária  ·  Universidade de São Paulo" 48 488 864 18 12 $GELO
 
